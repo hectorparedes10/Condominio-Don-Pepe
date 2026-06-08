@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Condominio Don Pepe</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; }
+        
+        .main-header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+            color: white;
+            padding: 1.8rem 0;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            margin-bottom: 2.5rem;
+        }
+
+        .contenedor-edificio {
+            display: flex;
+            flex-direction: column-reverse; /* El Piso 10 se renderiza arriba, Planta Baja abajo */
+            gap: 15px;
+        }
+
+        .tarjeta-piso {
+            display: flex;
+            align-items: center;
+            background: white;
+            padding: 12px 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border-left: 5px solid #64748b;
+        }
+
+        .nombre-piso {
+            min-width: 90px;
+            font-weight: 700;
+            color: #334155;
+            font-size: 1.05rem;
+        }
+
+        .grupo-departamentos {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn-departamento {
+            width: 80px;
+            height: 48px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .btn-departamento:hover {
+            transform: translateY(-3px) scale(1.05);
+            filter: brightness(0.9);
+        }
+
+        /* Paleta de colores asociada a los estados de la planilla */
+        .color-al-dia { background-color: #10b981; }      /* Verde */
+        .color-deuda { background-color: #ef4444; }        /* Rojo */
+        .color-parcial { background-color: #f59e0b; }      /* Amarillo */
+
+        .lateral-detalles {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 25px;
+        }
+
+        .contenedor-qr {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 18px;
+            text-align: center;
+            background: #f8fafc;
+            margin-bottom: 20px;
+        }
+
+        .contenedor-qr img {
+            max-width: 150px;
+            height: auto;
+            border: 1px solid #e2e8f0;
+            padding: 5px;
+            background: white;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-header">
+        <h2><i class="fa-solid fa-building-circle-check me-2"></i>Condominio Don Pepe</h2>
+        <p class="mb-0 text-white-50 small">Sincronizado en tiempo real con Google Sheets</p>
+    </div>
+
+    <div class="container-fluid px-4">
+        <div class="row">
+            <div class="col-xl-8 col-lg-7 mb-4">
+                <h5 class="mb-3 text-muted fw-bold"><i class="fa-solid fa-network-wired me-2"></i>Distribución de Unidades Habitacionales</h5>
+                <div class="contenedor-edificio" id="UI_ContenedorEdificio">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status"></div>
+                        <p class="mt-3 text-secondary">Estableciendo conexión segura con la planilla...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-4 col-lg-5">
+                <div class="lateral-detalles">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="m-0 fw-bold text-slate" id="UI_NroDepto">Depto: --</h3>
+                        <span class="badge bg-secondary px-3 py-2" id="UI_BadgeEstado">Ninguno seleccionado</span>
+                    </div>
+
+                    <div class="contenedor-qr">
+                        <span class="d-block small text-muted mb-2 fw-bold"><i class="fa-solid fa-qrcode me-1"></i> CÓDIGO QR SIMPLE DE PAGO</span>
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=SeleccioneUnDepartamento" id="UI_ImagenQR" alt="QR Interbancario">
+                        <div class="small text-muted mt-2 fw-semibold">Destino: Cuenta Condominio Don Pepe</div>
+                    </div>
+
+                    <div class="card bg-light border-0 mb-3">
+                        <div class="card-body p-3">
+                            <span class="text-uppercase text-muted d-block small fw-bold">Propietario / Inquilino</span>
+                            <h5 class="fw-bold text-dark m-0" id="UI_NombreInquilino">Nombres y Apellidos</h5>
+                            <small class="text-secondary d-block mt-1" id="UI_Identificacion">Documento de Identidad: --</small>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold text-secondary border-bottom pb-2 mb-2">Desglose Detallado de Rubros</h6>
+                    <div class="row row-cols-2 g-2 small mb-3">
+                        <div class="col text-muted">Alquiler Base:</div><div class="col text-end fw-bold text-dark" id="UI_ConceptoAlquiler">0.00 Bs.</div>
+                        <div class="col text-muted">Mantenimiento de Ascensor:</div><div class="col text-end fw-bold text-dark" id="UI_ConceptoMantenimiento">0.00 Bs.</div>
+                        <div class="col text-muted">Limpieza Áreas Comunes:</div><div class="col text-end fw-bold text-dark" id="UI_ConceptoLimpieza">0.00 Bs.</div>
+                        <div class="col text-muted">Seguridad y Vigilancia:</div><div class="col text-end fw-bold text-dark" id="UI_ConceptoSeguridad">0.00 Bs.</div>
+                        <div class="col text-muted">Expensas Agua Común:</div><div class="col text-end fw-bold text-dark" id="UI_ConceptoAgua">0.00 Bs.</div>
+                        <div class="col text-muted">Expensas Luz Común:</div><div class="col text-end fw-bold text-dark" id="UI_ConceptoLuz">0.00 Bs.</div>
+                    </div>
+
+                    <div class="p-3 border rounded mb-3 bg-light">
+                        <div class="d-flex justify-content-between mb-1 small text-secondary">
+                            <span>Monto Total Líquido:</span>
+                            <span class="fw-bold" id="UI_MontoTotal">0.00 Bs.</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-success mb-1 small fw-semibold">
+                            <span>Monto Recibido (Voucher):</span>
+                            <span id="UI_MontoRecibido">0.00 Bs.</span>
+                        </div>
+                        <div class="d-flex justify-content-between border-top pt-2 text-danger fw-bold fs-5">
+                            <span>Diferencia Pendiente:</span>
+                            <span id="UI_MontoDiferencia">0.00 Bs.</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-muted">Registrar Depósito desde Caja/Voucher</label>
+                        <div class="input-group">
+                            <span class="input-group-text">Bs.</span>
+                            <input type="number" class="form-control" id="UI_InputMonto" placeholder="Ej. 1500">
+                            <button class="btn btn-primary fw-bold" type="button" id="UI_BtnGuardar" disabled>Registrar Pago</button>
+                        </div>
+                    </div>
+
+                    <div class="d-grid">
+                        <a href="#" target="_blank" class="btn btn-success fw-bold p-2 disabled" id="UI_BtnWhatsApp">
+                            <i class="fa-brands fa-whatsapp fa-lg me-2"></i>Notificar Estado de Cuenta
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ENLACE DIRECTO DE TU API IMPLEMENTADA EN GOOGLE APPS SCRIPT
+        const URL_API_SHEETS = "https://script.google.com/macros/s/AKfycby8jCnIjjAGbTbroy5KXOWDJ3oubQEuXKJd5hdojLZInfXAG9i3ZXnZwiEaAsiRl9q8bA/exec";
+        
+        let memoriaDepartamentos = [];
+        let objetoDeptoSeleccionado = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            cargarInformacionDePlanilla();
+            document.getElementById("UI_BtnGuardar").addEventListener("click", ejecutarEnvioDePago);
+        });
+
+        async function cargarInformacionDePlanilla() {
+            try {
+                const peticion = await fetch(URL_API_SHEETS);
+                memoriaDepartamentos = await peticion.json();
+                renderizarEstructuraEdificio();
+            } catch (err) {
+                console.error(err);
+                alert("Error de comunicación de datos con la API de Sheets.");
+            }
+        }
+
+        function renderizarEstructuraEdificio() {
+            const wrapper = document.getElementById("UI_ContenedorEdificio");
+            wrapper.innerHTML = ""; 
+
+            // Agrupar los departamentos ordenadamente por número de piso
+            const pisosMapeados = {};
+            memoriaDepartamentos.forEach(item => {
+                if(!pisosMapeados[item.piso]) pisosMapeados[item.piso] = [];
+                pisosMapeados[item.piso].push(item);
+            });
+
+            Object.keys(pisosMapeados).forEach(numPiso => {
+                const filaPiso = document.createElement("div");
+                filaPiso.className = "tarjeta-piso";
+
+                const contenedorLabel = document.createElement("div");
+                contenedorLabel.className = "nombre-piso";
+                contenedorLabel.innerHTML = `<i class="fa-solid fa-stairs me-1 text-muted"></i> Piso ${numPiso}`;
+                filaPiso.appendChild(contenedorLabel);
+
+                const wrapperBotones = document.createElement("div");
+                wrapperBotones.className = "grupo-departamentos";
+
+                pisosMapeados[numPiso].forEach(depto => {
+                    const botonUnidad = document.createElement("button");
+                    botonUnidad.className = `btn-departamento ${asignarColorPorEstado(depto.estado)}`;
+                    botonUnidad.innerText = depto.nroDepto;
+                    botonUnidad.onclick = () => desplegarDetallesEnConsola(depto.nroDepto);
+                    wrapperBotones.appendChild(botonUnidad);
+                });
+
+                filaPiso.appendChild(wrapperBotones);
+                wrapper.appendChild(filaPiso);
+            });
+        }
+
+        function asignarColorPorEstado(txtEstado) {
+            if(!txtEstado) return "color-deuda";
+            const normalizado = txtEstado.toLowerCase();
+            if(normalizado.includes("al día") || normalizado.includes("al dia")) return "color-al-dia";
+            if(normalizado.includes("parcial") || normalizado.includes("pendiente")) return "color-parcial";
+            return "color-deuda";
+        }
+
+        function desplegarDetallesEnConsola(idDepto) {
+            const depto = memoriaDepartamentos.find(d => d.nroDepto.toString() === idDepto.toString());
+            if(!depto) return;
+
+            objetoDeptoSeleccionado = depto;
+
+            document.getElementById("UI_NroDepto").innerText = `Depto: ${depto.nroDepto}`;
+            const badge = document.getElementById("UI_BadgeEstado");
+            badge.innerText = depto.estado || "Con Deuda";
+            
+            const est = depto.estado.toLowerCase();
+            badge.className = `badge px-3 py-2 ${est.includes("al día") ? 'bg-success' : est.includes("parcial") ? 'bg-warning text-dark' : 'bg-danger'}`;
+
+            document.getElementById("UI_NombreInquilino").innerText = depto.inquilino || "Unidad sin Co-propietario";
+            document.getElementById("UI_Identificacion").innerText = `Documento de Identidad: ${depto.carnet || '---'} | Celular: ${depto.whatsapp || '---'}`;
+
+            document.getElementById("UI_ConceptoAlquiler").innerText = `${parseFloat(depto.alquiler || 0).toFixed(2)} Bs.`;
+            document.getElementById("UI_ConceptoMantenimiento").innerText = `${parseFloat(depto.mantenimiento || 0).toFixed(2)} Bs.`;
+            document.getElementById("UI_ConceptoLimpieza").innerText = `${parseFloat(depto.limpieza || 0).toFixed(2)} Bs.`;
+            document.getElementById("UI_ConceptoSeguridad").innerText = `${parseFloat(depto.seguridad || 0).toFixed(2)} Bs.`;
+            document.getElementById("UI_ConceptoAgua").innerText = `${parseFloat(depto.agua || 0).toFixed(2)} Bs.`;
+            document.getElementById("UI_ConceptoLuz").innerText = `${parseFloat(depto.luz || 0).toFixed(2)} Bs.`;
+
+            document.getElementById("UI_MontoTotal").innerText = `${parseFloat(depto.total || 0).toFixed(2)} Bs.`;
+            document.getElementById("UI_MontoRecibido").innerText = `${parseFloat(depto.montoRecibido || 0).toFixed(2)} Bs.`;
+            document.getElementById("UI_MontoDiferencia").innerText = `${parseFloat(depto.diferencia || 0).toFixed(2)} Bs.`;
+
+            document.getElementById("UI_ImagenQR").src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=PagoAdmin_Depto_${depto.nroDepto}_Monto_${depto.diferencia}Bs`;
+
+            document.getElementById("UI_InputMonto").value = "";
+            document.getElementById("UI_BtnGuardar").disabled = false;
+
+            const bWap = document.getElementById("UI_BtnWhatsApp");
+            if(depto.urlWap) {
+                bWap.href = depto.urlWap;
+                bWap.classList.remove("disabled");
+            } else {
+                bWap.href = `https://wa.me/${depto.whatsapp}`;
+                bWap.classList.remove("disabled");
+            }
+        }
+
+        async function ejecutarEnvioDePago() {
+            const montoAbonado = document.getElementById("UI_InputMonto").value;
+            if(!montoAbonado || isNaN(montoAbonado) || parseFloat(montoAbonado) < 0) {
+                alert("Ingrese un monto de voucher coherente.");
+                return;
+            }
+
+            if(!objetoDeptoSeleccionado) return;
+
+            const botonAccion = document.getElementById("UI_BtnGuardar");
+            botonAccion.disabled = true;
+            botonAccion.innerText = "Procesando...";
+
+            try {
+                const bodyPeticion = new URLSearchParams();
+                bodyPeticion.append("action", "registrarPago");
+                bodyPeticion.append("nroDepto", objetoDeptoSeleccionado.nroDepto);
+                bodyPeticion.append("monto", montoAbonado);
+
+                const envio = await fetch(URL_API_SHEETS, {
+                    method: "POST",
+                    body: bodyPeticion,
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" }
+                });
+
+                const respuesta = await envio.json();
+                
+                if(respuesta.status === "success") {
+                    alert(respuesta.message);
+                    await cargarInformacionDePlanilla();
+                    desplegarDetallesEnConsola(objetoDeptoSeleccionado.nroDepto);
+                } else {
+                    alert("Error detectado: " + respuesta.message);
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Fallo de red al registrar el pago.");
+            } finally {
+                botonAccion.disabled = false;
+                botonAccion.innerText = "Registrar Pago";
+            }
+        }
+    </script>
+</body>
+</html>
